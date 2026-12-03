@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siddharth · Lauel09</title>
+<meta name="description" content="Siddharth (Lauel09): projects in Rust, operating systems and simulations.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%232b7bd6'/><circle cx='16' cy='12' r='8' fill='%23ffffff' opacity='.35'/></svg>">
+<style>
+  :root {
+    --font: "Segoe UI", "Segoe UI Variable", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    --glass: rgba(165, 200, 235, 0.42);
+    --glass-inactive: rgba(200, 215, 230, 0.32);
+    --frame-border: rgba(20, 35, 60, 0.75);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 12px/1.45 var(--font);
+    color: #1e1e1e;
+    overflow: hidden;
+    user-select: none;
+    /* Aero-style wallpaper: deep blue with soft light streaks */
+    background:
+      radial-gradient(ellipse 60% 45% at 62% 48%, rgba(120, 210, 255, 0.55), transparent 70%),
+      radial-gradient(ellipse 35% 80% at 30% 60%, rgba(60, 170, 230, 0.35), transparent 70%),
+      linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.10) 44%, transparent 50%),
+      linear-gradient(105deg, transparent 52%, rgba(160, 230, 255, 0.14) 57%, transparent 63%),
+      radial-gradient(ellipse at 50% 120%, #0b4f8a, transparent 60%),
+      linear-gradient(160deg, #0a2f63 0%, #12589c 45%, #0c3b74 75%, #061e42 100%);
+  }
+
+  /* ---------------- desktop icons ---------------- */
+  .desktop {
+    position: absolute; inset: 0 0 40px 0;
+    display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start;
+    gap: 6px; padding: 10px;
+  }
+  .icon {
+    width: 82px; padding: 6px 4px; border: 1px solid transparent; border-radius: 3px;
+    background: none; color: #fff; font: inherit; text-align: center; cursor: default;
+    text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.6);
+  }
+  .icon:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.25); }
+  .icon:focus-visible, .icon.sel { background: rgba(120,180,255,.30); border-color: rgba(180,215,255,.6); outline: none; }
+  .icon svg { width: 48px; height: 48px; display: block; margin: 0 auto 4px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+
+  /* ---------------- windows ---------------- */
+  .win {
+    position: absolute; display: flex; flex-direction: column;
+    min-width: 300px; min-height: 160px;
+    padding: 0 7px 7px;
+    border: 1px solid var(--frame-border); border-radius: 7px 7px 5px 5px;
+    background:
+      linear-gradient(to bottom, rgba(255,255,255,.55), rgba(255,255,255,.10) 26px, transparent 60px),
+      var(--glass);
+    -webkit-backdrop-filter: blur(10px) saturate(1.6);
+    backdrop-filter: blur(10px) saturate(1.6);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 8px 30px rgba(0,0,0,.55);
+  }
+  .win.inactive { background: linear-gradient(to bottom, rgba(255,255,255,.35), transparent 40px), var(--glass-inactive); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), 0 4px 16px rgba(0,0,0,.35); }
+  .win[hidden] { display: none; }
+  .win.max { border-radius: 0; }
+
+  .titlebar { display: flex; align-items: center; height: 30px; gap: 6px; cursor: default; touch-action: none; }
+  .titlebar .ti { width: 16px; height: 16px; flex: none; }
+  .titlebar h2 {
+    flex: 1; margin: 0; font-size: 12px; font-weight: 400; color: #000;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 0 9px #fff, 0 0 9px #fff, 0 0 4px #fff;
+  }
+  .caps { display: flex; align-self: flex-start; margin-top: -1px; border: 1px solid rgba(0,0,0,.5); border-top: 0; border-radius: 0 0 5px 5px; overflow: hidden; box-shadow: 0 1px 0 rgba(255,255,255,.5); }
+  .caps button {
+    width: 27px; height: 19px; padding: 0; border: 0; border-left: 1px solid rgba(0,0,0,.35);
+    background: linear-gradient(to bottom, rgba(255,255,255,.55), rgba(255,255,255,.15) 50%, rgba(0,0,0,.08) 51%, rgba(255,255,255,.2));
+    display: grid; place-items: center; cursor: default;
+  }
+  .caps button:first-child { border-left: 0; }
+  .caps button:hover { background: linear-gradient(to bottom, #e4f3ff, #a7d8ff 50%, #6bbaf5 51%, #9fe0ff); }
+  .caps button.close { width: 45px; background: linear-gradient(to bottom, #e8a493, #d0705a 50%, #b8381f 51%, #d65b3d); }
+  .caps button.close:hover { background: linear-gradient(to bottom, #fab3a0, #ec7d63 50%, #e0361a 51%, #ff7a52); box-shadow: 0 0 10px #ff6a3d inset; }
+  .caps svg { width: 10px; height: 10px; filter: drop-shadow(0 0 1px rgba(0,0,0,.7)); }
+
+  .body {
+    flex: 1; min-height: 0; overflow: auto; user-select: text;
+    background: #fff; border: 1px solid rgba(0,0,0,.55);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.6);
+  }
+
+  /* ---------------- About window ---------------- */
+  .about { display: flex; gap: 18px; padding: 18px 20px; }
+  .about img { width: 96px; height: 96px; border-radius: 4px; border: 1px solid #a9b8c9; box-shadow: 0 2px 6px rgba(0,0,0,.2); background: #eef3f8; flex: none; }
+  .about h1 { margin: 0 0 2px; font-size: 20px; font-weight: 400; color: #1e3287; }
+  .about .handle { color: #5a6b7d; margin: 0 0 12px; }
+  .about blockquote { margin: 0 0 14px; padding: 8px 12px; border-left: 3px solid #7fb0e0; background: #f2f7fc; color: #333; font-style: italic; }
+  .about dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 14px; }
+  .about dt { color: #5a6b7d; }
+  .about dd { margin: 0; }
+  a { color: #0066cc; text-decoration: none; }
+  a:hover { text-decoration: underline; color: #3399ff; }
+
+  /* Aero buttons */
+  .btn {
+    display: inline-block; padding: 4px 16px; border: 1px solid #707070; border-radius: 3px;
+    font: inherit; color: #000; cursor: default;
+    background: linear-gradient(to bottom, #f2f2f2 0%, #ebebeb 45%, #dddddd 50%, #cfcfcf 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
+  }
+  .btn:hover { text-decoration: none; color: #000; border-color: #3c7fb1; background: linear-gradient(to bottom, #eaf6fd 0%, #d9f0fc 45%, #bee6fd 50%, #a7d9f5 100%); }
+
+  /* ---------------- Explorer window ---------------- */
+  .crumbs {
+    display: flex; align-items: center; gap: 6px; padding: 0 0 6px;
+  }
+  .crumbs .addr {
+    flex: 1; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+    background: rgba(255,255,255,.85); border: 1px solid rgba(0,0,0,.45); border-radius: 2px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.15);
+  }
+  .crumbs .addr span::after { content: " ▸"; color: #777; }
+  .crumbs .addr span:last-child::after { content: ""; }
+  .explorer { display: grid; grid-template-columns: 150px 1fr; height: 100%; }
+  .nav { background: linear-gradient(to right, #f1f6fb, #e7eef7); border-right: 1px solid #d5dfe9; padding: 10px 6px; }
+  .nav h3 { margin: 4px 6px 4px; font-size: 12px; font-weight: 400; color: #1e3287; }
+  .nav a { display: flex; align-items: center; gap: 6px; padding: 3px 8px; color: #1e1e1e; border-radius: 3px; }
+  .nav a:hover { background: #e5f3fb; text-decoration: none; }
+  .nav svg { width: 16px; height: 16px; flex: none; }
+  .files { display: flex; flex-direction: column; min-width: 0; }
+  .list { flex: 1; overflow: auto; padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-content: start; gap: 2px; }
+  .file {
+    display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+    border: 1px solid transparent; border-radius: 3px; background: none; font: inherit; text-align: left; color: inherit; cursor: default;
+  }
+  .file:hover { background: linear-gradient(#fafdff, #eaf5fd); border-color: #b8d6fb; }
+  .file.sel { background: linear-gradient(#e5f3fb, #cce8ff); border-color: #84acdd; }
+  .file:focus-visible { outline: 1px dotted #000; }
+  .file svg { width: 40px; height: 40px; flex: none; }
+  .file b { display: block; font-weight: 400; }
+  .file small { color: #6d6d6d; }
+  .details {
+    display: flex; gap: 14px; padding: 10px 14px; min-height: 92px;
+    border-top: 1px solid #d5dfe9;
+    background: linear-gradient(to bottom, #f6f9fc, #e9eff6);
+  }
+  .details .big { width: 56px; height: 56px; flex: none; }
+  .details h4 { margin: 0 0 2px; font-size: 15px; font-weight: 400; }
+  .details p { margin: 0 0 6px; color: #333; max-width: 60ch; }
+  .details .meta { color: #6d6d6d; margin-bottom: 8px; }
+  .details .preview { margin-left: auto; flex: none; }
+  .details .preview img { display: block; width: 220px; border: 1px solid #a9b8c9; border-radius: 2px; background: #0b0e14; }
+
+  /* ---------------- taskbar ---------------- */
+  .taskbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 40px;
+    display: flex; align-items: center; gap: 4px; padding: 0 6px 0 60px;
+    border-top: 1px solid rgba(255,255,255,.35);
+    background: linear-gradient(to bottom, rgba(255,255,255,.22), rgba(255,255,255,.06) 50%, rgba(0,0,0,.12) 51%, rgba(0,0,0,.25)), rgba(20,40,70,.55);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    backdrop-filter: blur(10px) saturate(1.4);
+    box-shadow: 0 -1px 0 rgba(0,0,0,.5);
+    z-index: 100000;
+  }
+  .orb {
+    position: absolute; left: 6px; bottom: 1px; width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid rgba(0,20,50,.8); padding: 0; cursor: default;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(255,255,255,.85), rgba(255,255,255,.15) 45%, transparent 46%),
+      radial-gradient(circle at 50% 110%, #7de3ff, #2b7bd6 55%, #0b3f8a);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.45), 0 0 8px rgba(0,0,0,.6);
+  }
+  .orb:hover, .orb.on { box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), 0 0 14px 3px rgba(120,210,255,.85); }
+  .orb span { position: absolute; inset: 14px; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 6px #fff; }
+  .tasks { display: flex; gap: 3px; flex: 1; min-width: 0; height: 100%; align-items: center; }
+  .task {
+    height: 34px; min-width: 48px; max-width: 160px; display: flex; align-items: center; gap: 6px; padding: 0 10px;
+    border: 1px solid rgba(0,0,0,.4); border-radius: 3px; color: #fff; font: inherit; text-shadow: 0 1px 2px #000;
+    background: linear-gradient(to bottom, rgba(255,255,255,.25), rgba(255,255,255,.06) 50%, rgba(255,255,255,.02) 51%, rgba(255,255,255,.12));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); cursor: default;
+  }
+  .task svg { width: 22px; height: 22px; flex: none; }
+  .task span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task:hover { background: linear-gradient(to bottom, rgba(255,255,255,.4), rgba(255,255,255,.15) 50%, rgba(255,255,255,.08) 51%, rgba(160,220,255,.3)); }
+  .task.active { background: linear-gradient(to bottom, rgba(255,255,255,.45), rgba(255,255,255,.2) 50%, rgba(255,255,255,.12) 51%, rgba(255,255,255,.3)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), inset 0 0 8px rgba(255,255,255,.4); }
+  .clock { color: #fff; text-align: center; line-height: 1.25; padding: 0 10px; text-shadow: 0 1px 2px #000; font-size: 11.5px; }
+  .peek { width: 14px; height: 100%; margin-right: -6px; border: 0; border-left: 1px solid rgba(255,255,255,.3); background: linear-gradient(to right, rgba(255,255,255,.08), rgba(255,255,255,.2)); cursor: default; }
+  .peek:hover { background: rgba(255,255,255,.35); }
+
+  /* ---------------- start menu ---------------- */
+  .start {
+    position: absolute; left: 0; bottom: 40px; width: 380px; max-width: 100vw; display: grid; grid-template-columns: 1fr 140px;
+    padding: 8px; gap: 6px; border: 1px solid rgba(0,0,0,.7); border-radius: 6px 6px 0 0;
+    background: linear-gradient(to bottom, rgba(255,255,255,.3), transparent 40%), rgba(30,60,100,.55);
+    -webkit-backdrop-filter: blur(12px) saturate(1.5);
+    backdrop-filter: blur(12px) saturate(1.5);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 0 20px rgba(0,0,0,.5);
+    z-index: 100001;
+  }
+  .start[hidden] { display: none; }
+  .start .left { background: #fff; border: 1px solid rgba(0,0,0,.45); border-radius: 3px; padding: 6px; }
+  .start .left button, .start .left a { display: flex; width: 100%; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid transparent; border-radius: 3px; background: none; font: inherit; color: #1e1e1e; text-align: left; cursor: default; }
+  .start .left button:hover, .start .left a:hover { background: linear-gradient(#e5f3fb, #cce8ff); border-color: #84acdd; text-decoration: none; }
+  .start .left svg { width: 32px; height: 32px; flex: none; }
+  .start .right { display: flex; flex-direction: column; gap: 2px; color: #fff; padding-top: 4px; }
+  .start .right img { width: 48px; height: 48px; margin: 0 auto 8px; border-radius: 4px; border: 2px solid rgba(255,255,255,.7); box-shadow: 0 0 8px rgba(0,0,0,.4); }
+  .start .right a, .start .right b { display: block; padding: 5px 8px; border-radius: 3px; color: #fff; font-weight: 400; text-shadow: 0 1px 2px #000; }
+  .start .right b { font-weight: 600; }
+  .start .right a:hover { background: rgba(255,255,255,.2); text-decoration: none; }
+
+  /* ---------------- small screens ---------------- */
+  @media (max-width: 720px) {
+    .desktop { flex-direction: row; align-content: flex-start; }
+    .win { left: 4px !important; right: 4px; top: 4px !important; width: auto !important; height: calc(100% - 52px) !important; }
+    .explorer { grid-template-columns: 1fr; }
+    .nav { display: none; }
+    .details { flex-wrap: wrap; }
+    .details .preview { margin-left: 0; }
+    .details .preview img { width: 100%; max-width: 320px; }
+    .caps button.max { display: none; }
+    .about { flex-direction: column; }
+    .task span { display: none; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .win, .taskbar, .start { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- reusable SVG icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="fold-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c768"/><stop offset="1" stop-color="#c79a2e"/></linearGradient>
+    <linearGradient id="fold-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f1c550"/></linearGradient>
+    <linearGradient id="user-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ad0ff"/><stop offset="1" stop-color="#2a74c9"/></linearGradient>
+    <linearGradient id="globe" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9be7ff"/><stop offset="1" stop-color="#1764b8"/></linearGradient>
+    <symbol id="i-folder" viewBox="0 0 48 48">
+      <path d="M4 10a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="url(#fold-back)" stroke="#a87b1d"/>
+      <rect x="9" y="13" width="30" height="18" rx="1" fill="#fff" stroke="#c9c9c9"/>
+      <path d="M3 19a3 3 0 0 1 3-3h36a3 3 0 0 1 3 3l-2 18a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="url(#fold-front)" stroke="#b78a22"/>
+      <path d="M6 18h36" stroke="#fff" stroke-opacity=".7"/>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 48 48">
+      <rect x="4" y="4" width="40" height="40" rx="5" fill="url(#user-bg)" stroke="#1b4f8f"/>
+      <rect x="5" y="5" width="38" height="18" rx="4" fill="#fff" opacity=".3"/>
+      <circle cx="24" cy="19" r="8" fill="#fff"/>
+      <path d="M10 41c1-9 7-13 14-13s13 4 14 13z" fill="#fff"/>
+    </symbol>
+    <symbol id="i-web" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="19" fill="url(#globe)" stroke="#0e4b8f"/>
+      <path d="M5 24h38M24 5c-7 6-7 32 0 38M24 5c7 6 7 32 0 38M9 14h30M9 34h30" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/>
+      <ellipse cx="20" cy="14" rx="12" ry="7" fill="#fff" opacity=".3"/>
+    </symbol>
+    <symbol id="i-min" viewBox="0 0 10 10"><rect x="1" y="6" width="8" height="2.5" fill="#fff"/></symbol>
+    <symbol id="i-max" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="none" stroke="#fff" stroke-width="2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#fff" stroke-width="2.2"/></symbol>
+  </defs>
+</svg>
+
+<main class="desktop" id="desktop">
+  <button class="icon" data-open="about"><svg><use href="#i-user"/></svg>About me</button>
+  <button class="icon" data-open="projects"><svg><use href="#i-folder"/></svg>Projects</button>
+  <a class="icon" href="https://github.com/Lauel09" target="_blank" rel="noopener"><svg><use href="#i-web"/></svg>GitHub</a>
+</main>
+
+<!-- About me -->
+<section class="win" id="win-about" data-title="About me" data-icon="i-user" style="left:120px; top:40px; width:520px; height:360px;" hidden>
+  <div class="titlebar"><svg class="ti"><use href="#i-user"/></svg><h2>About me</h2>
+    <div class="caps"><button class="min" aria-label="Minimize"><svg><use href="#i-min"/></svg></button><button class="max" aria-label="Maximize"><svg><use href="#i-max"/></svg></button><button class="close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  </div>
+  <div class="body">
+    <div class="about">
+      <img src="https://github.com/Lauel09.png?size=192" alt="Profile picture of Siddharth" width="96" height="96">
+      <div>
+        <h1>Siddharth</h1>
+        <p class="handle">Lauel09 on GitHub</p>
+        <blockquote>I can't tell you about myself, because I don't know it, either. But, ironically, I can tell you about why I can't tell you.</blockquote>
+        <dl>
+          <dt>Builds with</dt><dd>Rust, C, Nim, Odin, TypeScript, Python</dd>
+          <dt>Interested in</dt><dd>Operating systems, simulations, compilers</dd>
+          <dt>Find me</dt><dd><a href="https://github.com/Lauel09" target="_blank" rel="noopener">github.com/Lauel09</a></dd>
+        </dl>
+        <button class="btn" data-open="projects">See my projects…</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Projects (Explorer) -->
+<section class="win" id="win-projects" data-title="Projects" data-icon="i-folder" style="left:260px; top:110px; width:760px; height:470px;" hidden>
+  <div class="titlebar"><svg class="ti"><use href="#i-folder"/></svg><h2>Projects</h2>
+    <div class="caps"><button class="min" aria-label="Minimize"><svg><use href="#i-min"/></svg></button><button class="max" aria-label="Maximize"><svg><use href="#i-max"/></svg></button><button class="close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  </div>
+  <div class="crumbs"><div class="addr"><svg width="16" height="16"><use href="#i-folder"/></svg><span>Siddharth</span><span>Projects</span></div></div>
+  <div class="body">
+    <div class="explorer">
+      <nav class="nav">
+        <h3>Favorites</h3>
+        <a href="#" data-open="about"><svg><use href="#i-user"/></svg>About me</a>
+        <a href="https://github.com/Lauel09" target="_blank" rel="noopener"><svg><use href="#i-web"/></svg>GitHub</a>
+        <a href="https://github.com/Lauel09?tab=repositories" target="_blank" rel="noopener"><svg><use href="#i-folder"/></svg>All repositories</a>
+      </nav>
+      <div class="files">
+        <div class="list" id="list" role="listbox" aria-label="Projects"></div>
+        <div class="details" id="details" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="start" id="start" hidden>
+  <div class="left">
+    <button data-open="about"><svg><use href="#i-user"/></svg>About me</button>
+    <button data-open="projects"><svg><use href="#i-folder"/></svg>Projects</button>
+    <a href="https://github.com/Lauel09" target="_blank" rel="noopener"><svg><use href="#i-web"/></svg>GitHub profile</a>
+  </div>
+  <div class="right">
+    <img src="https://github.com/Lauel09.png?size=96" alt="">
+    <b>Siddharth</b>
+    <a href="#" data-open="about">About me</a>
+    <a href="#" data-open="projects">Projects</a>
+    <a href="https://github.com/Lauel09?tab=repositories" target="_blank" rel="noopener">All repositories</a>
+  </div>
+</div>
+
+<footer class="taskbar">
+  <button class="orb" id="orb" aria-label="Start menu" aria-expanded="false"><span></span></button>
+  <div class="tasks" id="tasks"></div>
+  <div class="clock" id="clock"></div>
+  <button class="peek" id="peek" title="Show desktop" aria-label="Show desktop"></button>
+</footer>
+
+<script>
+const PROJECTS = [
+  {
+    name: "sona-experiment",
+    lang: "Rust · TypeScript",
+    blurb: "A pretend village that runs its own money with no bank, and the cheaters who attack it. Five safety rules keep it working: switch one off and watch the village get robbed.",
+    url: "https://github.com/Lauel09/sona-experiment",
+    preview: "https://raw.githubusercontent.com/Lauel09/sona-experiment/main/docs/simulation.gif",
+  },
+  {
+    name: "libernt-workbench",
+    lang: "Odin · Python",
+    blurb: "Tools for developing LiberNT, a free Windows-compatible operating system, on Apple-silicon Macs: a network updater, QEMU scripts and crash-dump helpers.",
+    url: "https://github.com/Lauel09/libernt-workbench",
+  },
+  {
+    name: "ravynos",
+    lang: "C · fork",
+    blurb: "A macOS-first fork of ravynOS that builds on Apple Silicon, with a root-free pipeline that goes from source code to a bootable ISO and checks that it boots.",
+    url: "https://github.com/Lauel09/ravynos",
+  },
+  {
+    name: "bfjit-nim",
+    lang: "Nim",
+    blurb: "A Brainfuck interpreter written to learn Nim, following tsoding's bfjit stream, with an honest review of the language. The JIT compiler step is not finished yet.",
+    url: "https://github.com/Lauel09/bfjit-nim",
+  },
+  {
+    name: "Parcel-fixed",
+    lang: "Rust",
+    blurb: "Converts Roblox .rbxl place files into Rojo projects. A fork of Parcel with its dependencies pinned to released versions so that it builds.",
+    url: "https://github.com/Lauel09/Parcel-fixed",
+  },
+];
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const small = () => matchMedia("(max-width: 720px)").matches;
+
+/* ---------------- projects list ---------------- */
+const list = $("#list"), details = $("#details");
+list.innerHTML = PROJECTS.map((p, i) => `
+  <button class="file" role="option" data-i="${i}">
+    <svg><use href="#i-folder"/></svg>
+    <span><b>${esc(p.name)}</b><small>${esc(p.lang)}</small></span>
+  </button>`).join("");
+
+function select(i) {
+  const p = PROJECTS[i];
+  list.querySelectorAll(".file").forEach((f) => f.classList.toggle("sel", +f.dataset.i === i));
+  details.innerHTML = `
+    <svg class="big"><use href="#i-folder"/></svg>
+    <div>
+      <h4>${esc(p.name)}</h4>
+      <div class="meta">${esc(p.lang)}</div>
+      <p>${esc(p.blurb)}</p>
+      <a class="btn" href="${p.url}" target="_blank" rel="noopener">Open on GitHub</a>
+    </div>
+    ${p.preview ? `<div class="preview"><img src="${p.preview}" alt="Recording of the simulation running" loading="lazy"></div>` : ""}`;
+}
+list.addEventListener("click", (e) => { const f = e.target.closest(".file"); if (f) select(+f.dataset.i); });
+list.addEventListener("dblclick", (e) => { const f = e.target.closest(".file"); if (f) window.open(PROJECTS[+f.dataset.i].url, "_blank", "noopener"); });
+list.addEventListener("keydown", (e) => { if (e.key === "Enter") { const f = e.target.closest(".file"); if (f) window.open(PROJECTS[+f.dataset.i].url, "_blank", "noopener"); } });
+select(0);
+
+/* ---------------- window manager ---------------- */
+let z = 10;
+const tasks = $("#tasks");
+
+function focusWin(w) {
+  document.querySelectorAll(".win").forEach((o) => o.classList.toggle("inactive", o !== w));
+  w.style.zIndex = ++z;
+  document.querySelectorAll(".task").forEach((t) => t.classList.toggle("active", t.dataset.win === w.id && !w.hidden));
+}
+
+function openWin(id) {
+  const w = $("#win-" + id);
+  if (!w) return;
+  w.hidden = false;
+  if (!$(`.task[data-win="${w.id}"]`)) {
+    const t = document.createElement("button");
+    t.className = "task";
+    t.dataset.win = w.id;
+    t.innerHTML = `<svg><use href="#${w.dataset.icon}"/></svg><span>${w.dataset.title}</span>`;
+    t.addEventListener("click", () => {
+      if (!w.hidden && t.classList.contains("active")) { w.hidden = true; t.classList.remove("active"); }
+      else { w.hidden = false; focusWin(w); }
+    });
+    tasks.appendChild(t);
+  }
+  focusWin(w);
+  closeStart();
+}
+
+document.querySelectorAll(".win").forEach((w) => {
+  w.addEventListener("pointerdown", () => focusWin(w));
+  $(".close", w).addEventListener("click", () => { w.hidden = true; $(`.task[data-win="${w.id}"]`)?.remove(); });
+  $(".min", w).addEventListener("click", (e) => { e.stopPropagation(); w.hidden = true; $(`.task[data-win="${w.id}"]`)?.classList.remove("active"); });
+  const toggleMax = () => {
+    if (w.classList.toggle("max")) {
+      w.dataset.prev = w.style.cssText;
+      Object.assign(w.style, { left: "0", top: "0", width: "100%", height: "calc(100% - 40px)" });
+    } else w.style.cssText = w.dataset.prev;
+    focusWin(w);
+  };
+  $(".max", w).addEventListener("click", toggleMax);
+
+  const bar = $(".titlebar", w);
+  bar.addEventListener("dblclick", (e) => { if (!e.target.closest(".caps") && !small()) toggleMax(); });
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".caps") || w.classList.contains("max") || small()) return;
+    const sx = e.clientX - w.offsetLeft, sy = e.clientY - w.offsetTop;
+    bar.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      w.style.left = Math.min(innerWidth - 80, Math.max(-w.offsetWidth + 120, ev.clientX - sx)) + "px";
+      w.style.top = Math.min(innerHeight - 80, Math.max(0, ev.clientY - sy)) + "px";
+    };
+    const up = () => { bar.removeEventListener("pointermove", move); bar.removeEventListener("pointerup", up); };
+    bar.addEventListener("pointermove", move);
+    bar.addEventListener("pointerup", up);
+  });
+});
+
+/* open buttons anywhere (icons, start menu, links) */
+document.addEventListener("click", (e) => {
+  const o = e.target.closest("[data-open]");
+  if (!o) return;
+  e.preventDefault();
+  if (o.classList.contains("icon") && !small() && e.detail === 1) {
+    document.querySelectorAll(".icon").forEach((i) => i.classList.toggle("sel", i === o));
+    return; // desktop icons open on double-click, like Windows
+  }
+  openWin(o.dataset.open);
+});
+document.addEventListener("dblclick", (e) => { const o = e.target.closest(".icon[data-open]"); if (o) openWin(o.dataset.open); });
+document.addEventListener("keydown", (e) => { const o = e.target.closest?.(".icon[data-open]"); if (o && e.key === "Enter") openWin(o.dataset.open); });
+
+/* ---------------- start menu ---------------- */
+const start = $("#start"), orb = $("#orb");
+function closeStart() { start.hidden = true; orb.classList.remove("on"); orb.setAttribute("aria-expanded", "false"); }
+orb.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const show = start.hidden;
+  start.hidden = !show; orb.classList.toggle("on", show); orb.setAttribute("aria-expanded", String(show));
+});
+document.addEventListener("pointerdown", (e) => { if (!start.hidden && !start.contains(e.target) && e.target !== orb) closeStart(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeStart(); });
+
+/* show desktop */
+$("#peek").addEventListener("click", () => {
+  document.querySelectorAll(".win").forEach((w) => (w.hidden = true));
+  document.querySelectorAll(".task").forEach((t) => t.classList.remove("active"));
+});
+
+/* ---------------- clock ---------------- */
+function tick() {
+  const d = new Date();
+  $("#clock").innerHTML = `${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}<br>${d.toLocaleDateString()}`;
+}
+tick(); setInterval(tick, 15000);
+
+/* ---------------- first view ---------------- */
+openWin("projects");
+openWin("about");
+</script>
+</body>
+</html>
