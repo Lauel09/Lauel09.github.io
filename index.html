@@ -1338,7 +1338,7 @@ function menuFor(t) {
       { label: "Show the desktop", action: () => $("#peek").click() },
       { label: "Close all windows", action: () => $("#closeall").click() },
       "-",
-      { label: "Properties", action: () => openSys() },
+      { label: "Properties", action: () => taskbarProps() },
     ];
   }
   if (t === document.body || t.closest(".desktop")) {
@@ -1361,7 +1361,7 @@ function menuFor(t) {
       { label: "Gadgets", checked: !gadget.hidden, action: () => { gadget.hidden = !gadget.hidden; } },
       "-",
       { label: "About this system", bold: true, action: () => openSys() },
-      { label: "Properties", action: () => openSys() },
+      { label: "Properties", action: () => desktopProps(size) },
     ];
   }
   return null; // anything else (text, links, inputs) keeps the browser's own menu
@@ -1439,6 +1439,47 @@ function repoProps(r) {
       ["Name", esc(r.n)], ["Description", esc(r.d || "None")], ["Language", esc(r.l || "None")], ["Stars", r.s], ["Forks", r.k ?? "?"],
       ["Default branch", esc(r.b)], ["Fork", r.f ? "Yes" : "No"], ["Owner", USER],
       ...(EGGS[r.n] ? [["Comments", esc(EGGS[r.n])]] : []),
+    ],
+  });
+}
+
+const box = (on, label) => `<label><input type="checkbox" ${on ? "checked" : ""} disabled> ${label}</label>`;
+
+function desktopProps(size) {
+  const icons = $$(".icon").length, open = $$(".win").filter((w) => !w.hidden).length;
+  const dpr = window.devicePixelRatio || 1;
+  showProps({
+    name: "Desktop", icon: "i-computer",
+    general: head("i-computer", "Desktop") +
+      rows([["Type", "System folder"], ["Location", "lauel09.github.io"], ["Contains", `${icons} shortcuts, ${gadget.hidden ? "no gadgets" : "1 gadget"}`], ["Open", `${open} window${open === 1 ? "" : "s"}`]]) + "<hr>" +
+      rows([["Theme", "Aero (glass)"], ["Background", "Harmony-style blue"], ["Icon size", size[0].toUpperCase() + size.slice(1)]]) + "<hr>" +
+      rows([["Effects", `${box(!calm(), "Animate windows")}<br>${box(!matchMedia("(prefers-reduced-transparency: reduce)").matches, "Enable transparent glass")}`]]),
+    details: [
+      ["Screen resolution", `${screen.width} × ${screen.height}`],
+      ["Window size", `${innerWidth} × ${innerHeight}`],
+      ["DPI scaling", `${Math.round(dpr * 100)}%`],
+      ["Colour scheme", matchMedia("(prefers-color-scheme: dark)").matches ? "Dark (this desktop stays Aero)" : "Light"],
+      ["Language", esc(navigator.language || "Unknown")],
+      ["Time zone", esc(Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown")],
+      ["Input", matchMedia("(pointer: coarse)").matches ? "Touch" : "Mouse and keyboard"],
+      ["Comments", "Nothing here leaves your browser."],
+    ],
+  });
+}
+
+function taskbarProps() {
+  const open = $$(".task").length;
+  showProps({
+    name: "Taskbar", icon: "i-folder",
+    general: head("i-folder", "Taskbar and Start Menu") +
+      rows([["Location", "Bottom"], ["Buttons", "Always combine, show labels"], ["Open", `${open} program${open === 1 ? "" : "s"}`]]) + "<hr>" +
+      rows([["Options", `${box(true, "Lock the taskbar")}<br>${box(false, "Auto-hide the taskbar")}<br>${box(true, "Use Aero Peek to preview the desktop")}<br>${box(true, "Show the clock")}`]]),
+    details: [
+      ["Start menu", `${PINNED.length} pinned items, ${Object.keys(FEATURED).length} featured projects`],
+      ["Search covers", `${REPOS.length} repositories`],
+      ["Clock", new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " (click it for the calendar)"],
+      ["Show desktop", "The thin strip at the far right"],
+      ["Comments", "Some say the Start button does something if you click it enough."],
     ],
   });
 }
